@@ -1,0 +1,561 @@
+{
+  "name": "analisis",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "7f7620ed-32d0-4061-a178-6c1f7e870d9b",
+      "name": "Trigger Semanal",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -880,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "eventos_sla",
+        "returnAll": true
+      },
+      "id": "1c0383c0-3a83-4570-b24b-9ea3ba8eab42",
+      "name": "Obtener Datos de Supabase",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -656,
+        768
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "7MFI3te6ca5FknKL",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Group data by estado_sla and tipo_evento, and calculate statistics\nconst items = $input.all();\n\n// Initialize grouping objects\nconst groupedData = {};\nconst groupedByTipoEvento = {};\nlet totalItems = items.length;\n\n// Group by estado_sla and count occurrences\nfor (const item of items) {\n  const estadoSla = item.json.estado_sla || 'sin_clasificar';\n  const tipoEvento = item.json.tipo_evento || 'sin_tipo';\n  \n  // Overall grouping by estado_sla\n  if (!groupedData[estadoSla]) {\n    groupedData[estadoSla] = {\n      count: 0,\n      percentage: 0\n    };\n  }\n  groupedData[estadoSla].count++;\n  \n  // Grouping by tipo_evento\n  if (!groupedByTipoEvento[tipoEvento]) {\n    groupedByTipoEvento[tipoEvento] = {\n      total_count: 0,\n      estados: {}\n    };\n  }\n  \n  groupedByTipoEvento[tipoEvento].total_count++;\n  \n  if (!groupedByTipoEvento[tipoEvento].estados[estadoSla]) {\n    groupedByTipoEvento[tipoEvento].estados[estadoSla] = {\n      count: 0,\n      percentage: 0\n    };\n  }\n  \n  groupedByTipoEvento[tipoEvento].estados[estadoSla].count++;\n}\n\n// Calculate percentages for overall estado_sla\nfor (const estado in groupedData) {\n  groupedData[estado].percentage = ((groupedData[estado].count / totalItems) * 100).toFixed(2);\n}\n\n// Calculate percentages for each tipo_evento\nfor (const tipoEvento in groupedByTipoEvento) {\n  const tipoEventoTotal = groupedByTipoEvento[tipoEvento].total_count;\n  \n  for (const estado in groupedByTipoEvento[tipoEvento].estados) {\n    const count = groupedByTipoEvento[tipoEvento].estados[estado].count;\n    groupedByTipoEvento[tipoEvento].estados[estado].percentage = ((count / tipoEventoTotal) * 100).toFixed(2);\n  }\n  \n  // Add percentage of this tipo_evento relative to total\n  groupedByTipoEvento[tipoEvento].percentage_of_total = ((tipoEventoTotal / totalItems) * 100).toFixed(2);\n}\n\n// Check for critical conditions (overall)\nconst incumplimientoRecurrente = groupedData['incumplimiento_recurrente']?.count || 0;\nconst critico = groupedData['critico']?.count || 0;\nconst cumplimiento = groupedData['cumplimiento']?.count || 0;\nconst totalCritical = incumplimientoRecurrente + critico;\n\n// Calculate percentages for threshold checks\nconst incumplimientoRecurrentePercentage = ((incumplimientoRecurrente / totalItems) * 100).toFixed(2);\nconst cumplimientoPercentage = ((cumplimiento / totalItems) * 100).toFixed(2);\nconst criticalPercentage = ((totalCritical / totalItems) * 100).toFixed(2);\n\n// Check thresholds\nconst incumplimientoRecurrenteExceeded = parseFloat(incumplimientoRecurrentePercentage) > 15;\nconst cumplimientoBelowThreshold = parseFloat(cumplimientoPercentage) < 85;\nconst isSignificantlyHigh = criticalPercentage > 30;\n\n// Prepare output\nconst output = {\n  total_items: totalItems,\n  grouped_statistics: groupedData,\n  grouped_by_tipo_evento: groupedByTipoEvento,\n  critical_analysis: {\n    incumplimiento_recurrente_count: incumplimientoRecurrente,\n    incumplimiento_recurrente_percentage: parseFloat(incumplimientoRecurrentePercentage),\n    incumplimiento_recurrente_exceeded: incumplimientoRecurrenteExceeded,\n    cumplimiento_count: cumplimiento,\n    cumplimiento_percentage: parseFloat(cumplimientoPercentage),\n    cumplimiento_below_threshold: cumplimientoBelowThreshold,\n    critico_count: critico,\n    total_critical: totalCritical,\n    critical_percentage: parseFloat(criticalPercentage),\n    is_significantly_high: isSignificantlyHigh,\n    threshold_incumplimiento_recurrente: 15,\n    threshold_cumplimiento: 85,\n    threshold_critical: 30,\n    alert_triggered: incumplimientoRecurrenteExceeded || cumplimientoBelowThreshold\n  }\n};\n\nreturn [{ json: output }];"
+      },
+      "id": "d52d2b4c-0837-4d23-83e1-523f7e8dcbb4",
+      "name": "Analizar y Agrupar por Estado SLA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -432,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.alert_triggered }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2a85f72b-9ddf-4625-ab3c-7e8c0e3976ca",
+      "name": "Verificar Incumplimiento",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -208,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "condition-1",
+                    "leftValue": "={{ $json.grouped_by_tipo_evento?.PAMM }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "PAMM"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "condition-2",
+                    "leftValue": "={{ $json.grouped_by_tipo_evento?.Reembolso }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reembolso"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "condition-3",
+                    "leftValue": "={{ $json.grouped_by_tipo_evento['Carta Aval'] }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Carta Aval"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "dfa75405-70f5-4e4c-8bd7-1eec59afb44d",
+      "name": "Clasificar por Tipo Evento",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        16,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_exceeded }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "90f1a0a8-fca6-4bb4-af8f-93292ff5e5c0",
+      "name": "PAMM - Verificar Severidad",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_exceeded }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f25bc1de-aa01-447c-b441-e48b41e9bea9",
+      "name": "Reembolso - Verificar Severidad",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_exceeded }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8744c6b2-7adc-4ce9-8793-c101bcd33aea",
+      "name": "Carta Aval - Verificar Severidad",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        1152
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta PAMM: Incumplimiento Recurrente de SLA",
+        "message": "=<h2>🚨 Alerta de Incumplimiento Recurrente - PAMM</h2>\n\n<p>Estimado Gerente de Área,</p>\n\n<p>Se ha detectado un <strong>incumplimiento recurrente</strong> en los eventos de tipo <strong>PAMM</strong>.</p>\n\n<h3>📊 Estadísticas Generales:</h3>\n<ul>\n  <li><strong>Total de eventos analizados:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.total_items }}</li>\n  <li><strong>Porcentaje de incumplimiento recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_percentage }}%</li>\n  <li><strong>Porcentaje de cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.cumplimiento_percentage }}%</li>\n</ul>\n\n<h3>📈 Estadísticas PAMM:</h3>\n<ul>\n  <li><strong>Total eventos PAMM:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.total_count }}</li>\n  <li><strong>Porcentaje del total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.percentage_of_total }}%</li>\n  <li><strong>Incumplimiento recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.incumplimiento_recurrente?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.incumplimiento_recurrente?.percentage || 0 }}%)</li>\n  <li><strong>Crítico:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.critico?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.critico?.percentage || 0 }}%)</li>\n  <li><strong>Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.cumplimiento?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.cumplimiento?.percentage || 0 }}%)</li>\n</ul>\n\n<h3>💡 Recomendaciones:</h3>\n<p>Se recomienda al Gerente de Área:</p>\n<ol>\n  <li>Revisar los procesos actuales de gestión de eventos PAMM</li>\n  <li>Identificar las causas raíz del incumplimiento recurrente</li>\n  <li>Implementar acciones correctivas inmediatas</li>\n  <li>Establecer un plan de seguimiento para mejorar el cumplimiento del SLA</li>\n  <li>Considerar la reasignación de recursos si es necesario</li>\n</ol>\n\n<p><em>Este es un correo automático generado por el sistema de monitoreo de SLA.</em></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f9588778-64d5-4aee-adba-c261de0dbdda",
+      "name": "Enviar Correo PAMM Recurrente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        288
+      ],
+      "webhookId": "30621f2d-27e2-4615-a3bf-15e13445a234",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta Crítica PAMM: Cumplimiento SLA Bajo 85%",
+        "message": "=<h2>🚨 Alerta Crítica: Incumplimiento SLA - PAMM</h2>\n\n<p><strong>Tipo de Evento:</strong> PAMM</p>\n<p><strong>Nivel de Severidad:</strong> Crítico</p>\n<p><strong>Fecha del Reporte:</strong> {{ $now.format('dd/MM/yyyy HH:mm') }}</p>\n\n<hr>\n\n<h3>📊 Estadísticas Generales</h3>\n<ul>\n  <li><strong>Total de Eventos Analizados:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.total_items }}</li>\n  <li><strong>Porcentaje de Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.cumplimiento_percentage }}%</li>\n  <li><strong>Eventos Críticos:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.critico_count }}</li>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_count }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_percentage }}%)</li>\n</ul>\n\n<h3>📈 Estadísticas PAMM</h3>\n<ul>\n  <li><strong>Total Eventos PAMM:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.total_count }}</li>\n  <li><strong>Porcentaje del Total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.percentage_of_total }}%</li>\n  <li><strong>Estados:</strong>\n    <ul>\n      <li>Cumplimiento: {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.cumplimiento?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.cumplimiento?.percentage || 0 }}%)</li>\n      <li>Crítico: {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.critico?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.critico?.percentage || 0 }}%)</li>\n      <li>Incumplimiento Recurrente: {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.incumplimiento_recurrente?.count || 0 }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.PAMM.estados.incumplimiento_recurrente?.percentage || 0 }}%)</li>\n    </ul>\n  </li>\n</ul>\n\n<hr>\n\n<h3>⚠️ Análisis de Criticidad</h3>\n<p>El cumplimiento de SLA para eventos PAMM ha caído por debajo del umbral crítico del 85%. Esta situación requiere atención inmediata del Comité de Operaciones.</p>\n\n<h3>💡 Recomendaciones</h3>\n<ol>\n  <li><strong>Convocar Comité de Operaciones de Emergencia:</strong> Se requiere una reunión urgente para analizar las causas raíz del incumplimiento.</li>\n  <li><strong>Revisión de Procesos PAMM:</strong> Evaluar los procesos actuales y identificar cuellos de botella.</li>\n  <li><strong>Asignación de Recursos:</strong> Considerar la reasignación de recursos para atender la demanda de eventos PAMM.</li>\n  <li><strong>Plan de Acción Correctivo:</strong> Desarrollar e implementar un plan de acción inmediato para recuperar los niveles de cumplimiento.</li>\n  <li><strong>Monitoreo Continuo:</strong> Establecer seguimiento diario hasta que el cumplimiento supere el 85%.</li>\n</ol>\n\n<hr>\n\n<p><em>Este es un correo automático generado por el sistema de monitoreo de SLA. Para más información, contacte al equipo de Optimización.</em></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "226782ed-4719-4918-a2dc-2257bd9a4336",
+      "name": "Enviar Correo PAMM Crítico",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        480
+      ],
+      "webhookId": "a791d363-fb26-49ca-820b-f2b4c1c79ef5",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta Reembolso: Incumplimiento Recurrente de SLA",
+        "message": "=<h2>🚨 Alerta de Incumplimiento Recurrente - Reembolso</h2>\n\n<p>Estimado Gerente de Área,</p>\n\n<p>Se ha detectado un <strong>incumplimiento recurrente</strong> en los SLA del tipo de evento <strong>Reembolso</strong>.</p>\n\n<h3>📊 Estadísticas del Tipo de Evento: Reembolso</h3>\n<ul>\n  <li><strong>Total de eventos Reembolso:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.total_count }}</li>\n  <li><strong>Porcentaje del total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.percentage_of_total }}%</li>\n</ul>\n\n<h3>📈 Distribución por Estado SLA (Reembolso):</h3>\n<ul>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.incumplimiento_recurrente?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.incumplimiento_recurrente?.percentage || 0 }}%)</li>\n  <li><strong>Crítico:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.critico?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.critico?.percentage || 0 }}%)</li>\n  <li><strong>Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.cumplimiento?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.estados.cumplimiento?.percentage || 0 }}%)</li>\n</ul>\n\n<h3>⚠️ Análisis Crítico General:</h3>\n<ul>\n  <li><strong>Total de eventos analizados:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.total_items }}</li>\n  <li><strong>Incumplimiento Recurrente (General):</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_percentage }}%</li>\n  <li><strong>Umbral de alerta:</strong> 15%</li>\n</ul>\n\n<h3>💡 Recomendaciones:</h3>\n<p>Como Gerente de Área, se recomienda:</p>\n<ol>\n  <li>Revisar los procesos de Reembolso que están generando incumplimientos recurrentes</li>\n  <li>Identificar cuellos de botella en el flujo de trabajo</li>\n  <li>Implementar medidas correctivas inmediatas para reducir los tiempos de respuesta</li>\n  <li>Considerar reasignación de recursos o capacitación del equipo</li>\n  <li>Establecer un plan de seguimiento semanal hasta normalizar los indicadores</li>\n</ol>\n\n<p>Este correo es generado automáticamente por el sistema de monitoreo de SLA.</p>\n\n<p>Saludos cordiales,<br>Sistema de Monitoreo SLA</p>",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "dca2486c-d34e-483e-b179-b3ab52be9e48",
+      "name": "Enviar Correo Reembolso Recurrente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        672
+      ],
+      "webhookId": "0938a55d-65a8-4a76-9ca3-ceef325c4768",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta Crítica Reembolso: Cumplimiento SLA Bajo 85%",
+        "message": "=<h2>🚨 Alerta Crítica - Reembolso</h2>\n\n<p><strong>Tipo de Evento:</strong> Reembolso</p>\n<p><strong>Tipo de Incumplimiento:</strong> Crítico</p>\n<p><strong>Nivel de Severidad:</strong> El cumplimiento general está por debajo del 85%</p>\n\n<h3>📊 Estadísticas Generales</h3>\n<ul>\n  <li><strong>Total de Eventos:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.total_items }}</li>\n  <li><strong>Porcentaje de Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.cumplimiento_percentage }}%</li>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_count }} ({{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_percentage }}%)</li>\n  <li><strong>Casos Críticos:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.critico_count }}</li>\n</ul>\n\n<h3>📈 Estadísticas Específicas - Reembolso</h3>\n<ul>\n  <li><strong>Total Eventos Reembolso:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.total_count }}</li>\n  <li><strong>Porcentaje del Total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento.Reembolso.percentage_of_total }}%</li>\n</ul>\n\n<h3>⚠️ Recomendación</h3>\n<p>Se requiere <strong>intervención inmediata del Comité de Operaciones</strong> para:</p>\n<ul>\n  <li>Revisar los procesos de Reembolso que están generando incumplimientos</li>\n  <li>Identificar cuellos de botella en el flujo de trabajo</li>\n  <li>Implementar acciones correctivas urgentes</li>\n  <li>Establecer un plan de seguimiento semanal hasta normalizar el cumplimiento</li>\n</ul>\n\n<p><em>Este es un correo automático generado por el sistema de monitoreo de SLA.</em></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cbb9e867-66d5-4ca4-bec3-36598ddbf34e",
+      "name": "Enviar Correo Reembolso Crítico",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        864
+      ],
+      "webhookId": "837456ec-430c-4991-98d3-6c5d9c8b791c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta Carta Aval: Incumplimiento Recurrente de SLA",
+        "message": "=<h2>🚨 Alerta de Incumplimiento Recurrente - Carta Aval</h2>\n\n<p>Estimado Gerente de Área,</p>\n\n<p>Se ha detectado un <strong>incumplimiento recurrente</strong> en los SLA para eventos de tipo <strong>Carta Aval</strong>.</p>\n\n<h3>📊 Estadísticas del Tipo de Evento: Carta Aval</h3>\n<ul>\n  <li><strong>Total de eventos Carta Aval:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].total_count }}</li>\n  <li><strong>Porcentaje del total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].percentage_of_total }}%</li>\n</ul>\n\n<h3>📈 Distribución por Estado SLA (Carta Aval):</h3>\n<ul>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.incumplimiento_recurrente?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.incumplimiento_recurrente?.percentage || 0 }}%)</li>\n  <li><strong>Crítico:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.critico?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.critico?.percentage || 0 }}%)</li>\n  <li><strong>Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.cumplimiento?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.cumplimiento?.percentage || 0 }}%)</li>\n</ul>\n\n<h3>⚠️ Análisis Crítico:</h3>\n<p>El porcentaje de incumplimiento recurrente ha superado el umbral del 15%, lo que indica un problema sistemático que requiere atención inmediata.</p>\n\n<h3>💡 Recomendaciones:</h3>\n<ul>\n  <li>Revisar los procesos actuales de gestión de Cartas Aval</li>\n  <li>Identificar cuellos de botella en el flujo de trabajo</li>\n  <li>Implementar medidas correctivas para reducir los tiempos de respuesta</li>\n  <li>Considerar la reasignación de recursos si es necesario</li>\n  <li>Establecer un plan de seguimiento semanal hasta normalizar los indicadores</li>\n</ul>\n\n<p>Por favor, tome las acciones necesarias para mejorar el cumplimiento de los SLA en eventos de Carta Aval.</p>\n\n<p>Saludos cordiales,<br>\n<strong>Sistema de Monitoreo de SLA</strong></p>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "651105f0-6f40-4057-805e-359bbddb795d",
+      "name": "Enviar Correo Carta Aval Recurrente",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        1056
+      ],
+      "webhookId": "48c6478d-b4dd-4335-babf-51b38c0debf4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "Optimizacion.panmm@labinnovacion.com",
+        "subject": "Alerta Crítica Carta Aval: Cumplimiento SLA Bajo 85%",
+        "message": "=<h2>🚨 Alerta Crítica: Carta Aval - Cumplimiento SLA Bajo 85%</h2>\n\n<p><strong>Tipo de Evento:</strong> Carta Aval</p>\n<p><strong>Tipo de Incumplimiento:</strong> Crítico</p>\n<p><strong>Fecha del Reporte:</strong> {{ $now.format('dd/MM/yyyy HH:mm') }}</p>\n\n<hr>\n\n<h3>📊 Estadísticas Generales</h3>\n<ul>\n  <li><strong>Total de Eventos:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.total_items }}</li>\n  <li><strong>Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.cumplimiento_percentage }}%</li>\n  <li><strong>Crítico:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.critico_count }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.critical_percentage }}%)</li>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_count }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.critical_analysis.incumplimiento_recurrente_percentage }}%)</li>\n</ul>\n\n<h3>📋 Estadísticas Carta Aval</h3>\n<ul>\n  <li><strong>Total Eventos Carta Aval:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].total_count }}</li>\n  <li><strong>Porcentaje del Total:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].percentage_of_total }}%</li>\n  <li><strong>Cumplimiento:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.cumplimiento?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.cumplimiento?.percentage || 0 }}%)</li>\n  <li><strong>Crítico:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.critico?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.critico?.percentage || 0 }}%)</li>\n  <li><strong>Incumplimiento Recurrente:</strong> {{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.incumplimiento_recurrente?.count || 0 }} eventos ({{ $('Analizar y Agrupar por Estado SLA').item.json.grouped_by_tipo_evento['Carta Aval'].estados.incumplimiento_recurrente?.percentage || 0 }}%)</li>\n</ul>\n\n<hr>\n\n<h3>⚠️ Análisis de Criticidad</h3>\n<p>El cumplimiento general está por debajo del umbral del 85%, lo que indica una situación crítica que requiere atención inmediata del Comité de Operaciones.</p>\n\n<h3>💡 Recomendaciones para el Comité de Operaciones</h3>\n<ol>\n  <li><strong>Revisión Urgente:</strong> Convocar reunión extraordinaria del Comité de Operaciones para analizar las causas raíz del bajo cumplimiento en Carta Aval.</li>\n  <li><strong>Análisis de Procesos:</strong> Identificar cuellos de botella y puntos de falla en el proceso de gestión de Cartas Aval.</li>\n  <li><strong>Plan de Acción Inmediato:</strong> Desarrollar e implementar un plan de acción correctivo con plazos específicos y responsables asignados.</li>\n  <li><strong>Recursos Adicionales:</strong> Evaluar la necesidad de asignar recursos adicionales (personal, tecnología, capacitación) para mejorar el cumplimiento.</li>\n  <li><strong>Monitoreo Intensivo:</strong> Establecer seguimiento diario del cumplimiento de SLA hasta alcanzar niveles aceptables.</li>\n  <li><strong>Comunicación con Stakeholders:</strong> Informar a las partes interesadas sobre la situación y las medidas correctivas implementadas.</li>\n  <li><strong>Revisión de SLA:</strong> Evaluar si los SLA actuales son realistas y ajustarlos si es necesario, previa aprobación del Comité.</li>\n</ol>\n\n<hr>\n\n<p><em>Este es un correo automático generado por el sistema de monitoreo de SLA. Para más información, contacte al equipo de Optimización PAMM.</em></p>",
+        "options": {}
+      },
+      "id": "fd4c27be-d825-4ad7-bf11-4e14aa8ca3d6",
+      "name": "Enviar Correo Carta Aval Crítico",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        464,
+        1248
+      ],
+      "webhookId": "d175c4a0-8840-43d7-9b29-8fc2ef2b99e1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Trigger Semanal": {
+      "main": [
+        [
+          {
+            "node": "Obtener Datos de Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Obtener Datos de Supabase": {
+      "main": [
+        [
+          {
+            "node": "Analizar y Agrupar por Estado SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar y Agrupar por Estado SLA": {
+      "main": [
+        [
+          {
+            "node": "Verificar Incumplimiento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verificar Incumplimiento": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Clasificar por Tipo Evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar por Tipo Evento": {
+      "main": [
+        [
+          {
+            "node": "PAMM - Verificar Severidad",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reembolso - Verificar Severidad",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Carta Aval - Verificar Severidad",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PAMM - Verificar Severidad": {
+      "main": [
+        [
+          {
+            "node": "Enviar Correo PAMM Recurrente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Correo PAMM Crítico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reembolso - Verificar Severidad": {
+      "main": [
+        [
+          {
+            "node": "Enviar Correo Reembolso Recurrente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Correo Reembolso Crítico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carta Aval - Verificar Severidad": {
+      "main": [
+        [
+          {
+            "node": "Enviar Correo Carta Aval Recurrente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Correo Carta Aval Crítico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1ffb9407-d0e1-4d97-bd2b-049c7dea0bf6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fffaa2724e3e16fcb0c8594c3c657766b1ff6f99115e2772cbee8f6db1c8e9c"
+  },
+  "id": "nQzmwc2XacTHaz6i",
+  "tags": []
+}

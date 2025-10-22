@@ -1,0 +1,1537 @@
+{
+  "name": "CX flow Hackaton",
+  "nodes": [
+    {
+      "parameters": {
+        "sendTo": "area.responsable@seguros.com",
+        "subject": "=ALERTA: Incumplimiento de SLA - Cliente {{ $json.clientInfo.Nombre }}",
+        "message": "=<h2>⚠️ Alerta de Incumplimiento de SLA</h2>\n\n<p><strong>Cliente:</strong> {{ $json.clientInfo.Nombre }}</p>\n<p><strong>Correo:</strong> {{ $json.clientInfo.Correo }}</p>\n<p><strong>Póliza:</strong> {{ $json.clientInfo.Poliza }}</p>\n\n<h3>Detalles del Evento</h3>\n<p><strong>Tipo de Servicio:</strong> {{ $json.eventInfo.TipoServicio }}</p>\n<p><strong>Fecha de Cierre:</strong> {{ $json.eventInfo.FechaCierre }}</p>\n<p><strong>Días desde el cierre:</strong> {{ $json.daysSinceClosure }}</p>\n<p><strong>SLA Establecido:</strong> {{ $json.eventInfo.SLA }} días</p>\n\n<h3>Satisfacción del Cliente</h3>\n<p><strong>Calificación:</strong> {{ $json.formData.satisfaccion }}</p>\n<p><strong>Comentarios:</strong> {{ $json.formData.comentarios }}</p>\n\n<p style=\"color: red; font-weight: bold;\">Este caso requiere atención inmediata por incumplimiento de SLA.</p>",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "185fad46-6866-4d6c-a4b1-5647cd71bcce",
+      "name": "Gmail - SLA Breach",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4736,
+        -1152
+      ],
+      "webhookId": "e86c87f9-626b-417c-a745-71a979a040c1",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.clientInfo.Correo }}",
+        "subject": "Seguros Mercantil - Su caso está dentro del tiempo de respuesta",
+        "message": "=<html>\n<body style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #333;\">\n  <div style=\"max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;\">\n    <h2 style=\"color: #0066cc;\">Estimado/a Cliente,</h2>\n    \n    <p>Le informamos que hemos recibido su solicitud y actualmente se encuentra en proceso de atención.</p>\n    \n    <div style=\"background-color: #e8f5e9; padding: 15px; border-left: 4px solid #4caf50; margin: 20px 0;\">\n      <p style=\"margin: 0;\"><strong>✓ Su caso está siendo procesado dentro del tiempo de respuesta establecido</strong></p>\n    </div>\n    \n    <p>Nuestro equipo está trabajando en su solicitud y le contactaremos a la brevedad posible con una respuesta.</p>\n    \n    <p style=\"margin-top: 30px;\">Gracias por confiar en <strong>Seguros Mercantil</strong>.</p>\n    \n    <hr style=\"border: none; border-top: 1px solid #ddd; margin: 30px 0;\">\n    \n    <p style=\"font-size: 12px; color: #666;\">\n      Este es un mensaje automático. Por favor no responda a este correo.<br>\n      Para consultas adicionales, contáctenos a través de nuestros canales oficiales.\n    </p>\n  </div>\n</body>\n</html>",
+        "options": {}
+      },
+      "id": "836895ad-f724-450f-94c8-7de04176034b",
+      "name": "Gmail - SLA Compliant",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4736,
+        -1360
+      ],
+      "webhookId": "05320c8f-56dc-4cc1-b584-c65423d70157",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "clientes",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        -944
+      ],
+      "id": "9123ddd6-2cb5-462d-a4a1-b8e1cc208ab9",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "eventos",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        3056,
+        -1120
+      ],
+      "id": "a3bccb4a-9d50-4662-8934-2166794101f7",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "af51df02-c2b2-48bf-aa7a-1de73d8dc1af",
+              "leftValue": "={{ $json.id_cliente }}",
+              "rightValue": "={{ $('Cliente').item.json.ID_de_cliente }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        3168,
+        -1120
+      ],
+      "id": "98858d57-bed1-46c2-827f-4cd2b7dbb0fc",
+      "name": "Eventos Cliente"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "06056e89-fbf0-4dd5-abad-0bf90337b0a6",
+              "leftValue": "={{ $('Entrada').item.json.Correo }}",
+              "rightValue": "={{ $json.Correo }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cc077a6d-82b6-4f57-b27a-35d34af226ed",
+              "leftValue": "={{ $('Entrada').item.json.Cedula }}",
+              "rightValue": "={{ $json.ID_de_cliente }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        1872,
+        -944
+      ],
+      "id": "b601005c-33b4-4558-ab48-348b40ad8579",
+      "name": "Cliente",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "formTitle": "Encuesta de Satisfacción - Seguros Mercantil",
+        "formDescription": "Tu opinión es muy importante para nosotros. Por favor, comparte tu experiencia sobre nuestros servicios. Este formulario toma menos de 2 minutos en completar.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Correo Electrónico",
+              "fieldType": "email",
+              "placeholder": "ejemplo@correo.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "¿Qué servicio utilizaste?",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": " 🏥 Carta Aval "
+                  },
+                  {
+                    "option": "💰 Reembolso "
+                  },
+                  {
+                    "option": "📋 PAMM (Atención  Médica Programada)"
+                  },
+                  {
+                    "option": "🚨 Emergencia"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "¿Qué tan satisfecho/a estás con el servicio recibido? 1/5",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "1"
+                  },
+                  {
+                    "option": "2"
+                  },
+                  {
+                    "option": "3"
+                  },
+                  {
+                    "option": "4"
+                  },
+                  {
+                    "option": "5"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Cuéntanos más sobre tu experiencia",
+              "placeholder": "Describe tu experiencia, sugerencias o inquietudes...",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Número de Póliza o Caso (Opcional)",
+              "placeholder": "Si tienes un número de referencia, inclúyelo para agilizar tu solicitud"
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Hemos recibido tu opinión correctamente. Nuestro equipo la analizará y te contactaremos al correo proporcionado en caso de requerir acción.  Puedes cerrar esta ventana."
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        1168,
+        -1120
+      ],
+      "id": "9c5eaab5-def2-4232-b90e-dadfb9f6d281",
+      "name": "Form sastifaccion",
+      "webhookId": "317bff3c-33bc-41e1-aae3-e3b75f87ad00",
+      "retryOnFail": false,
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "url": "https://gdcastellano.github.io/jr/batch.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1168,
+        -768
+      ],
+      "id": "89d6e720-f100-4a6d-9e96-cdd1249441cb",
+      "name": "comentarios"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a722f4ba-bbb2-4221-9a26-6babaa8287eb",
+              "leftValue": "={{ $json.ID_de_cliente }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2048,
+        -944
+      ],
+      "id": "5913efa1-c1ac-4328-9808-45f1507a699c",
+      "name": "ClientExist"
+    },
+    {
+      "parameters": {
+        "formTitle": "Encuesta de Resolcuon de quejas - Seguros Mercantil",
+        "formDescription": "Tu opinión es muy importante para nosotros. Por favor, comparte tu experiencia sobre nuestros servicios.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Correo Electrónico",
+              "fieldType": "email",
+              "placeholder": "ejemplo@correo.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Documento de identidad",
+              "fieldType": "number",
+              "placeholder": "454545",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "¿Qué servicio utilizaste?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": " 🏥 Carta Aval "
+                  },
+                  {
+                    "option": "💰 Reembolso "
+                  },
+                  {
+                    "option": "📋 PAMM (Atención  Médica Programada)"
+                  },
+                  {
+                    "option": "🚨 Emergencia"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Cuéntanos más sobre tu experiencia",
+              "placeholder": "Describe tu experiencia, sugerencias o inquietudes..."
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Hemos recibido tu opinión correctamente. Nuestro equipo la analizará y te contactaremos al correo proporcionado en caso de requerir acción.  Puedes cerrar esta ventana."
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        1168,
+        -944
+      ],
+      "id": "dd93be7c-5b20-4df3-997f-5290b4bc5e5c",
+      "name": "Form quejas",
+      "webhookId": "e73770f2-bff8-4a5b-aed1-b510bc7a00e3",
+      "retryOnFail": false,
+      "executeOnce": false,
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "1aaf4f55-47a6-4543-bde3-5c4f75074819",
+      "name": "Gemini Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2480,
+        -560
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XVgtrX36cXEhiXBR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Tu rol es ser un experto en análisis de experiencia del cliente para una compañía de seguros. Analiza el siguiente feedback, que consiste en una puntuación y un comentario. Responde ÚNICAMENTE con un objeto JSON válido, sin texto adicional, siguiendo la estructura especificada.\n\n**Estructura del JSON de salida:**\n{\n  \"analisisCompleto\": boolean,\n  \"sentimientoGeneral\": string (\"Positivo\", \"Negativo\", \"Neutro\", \"Mixto\"),\n  \"sentimientosDetallados\": array de strings (ej. \"Frustración\", \"Agradecimiento\"),\n  \"resumenAnalitico\": string (resumen en una frase),\n  \"diagnostico\": {\n    \"causasRaiz\": array de objetos con \"causa\" (categoría) y \"descripcion\" (justificación),\n    \"sugerenciaDeAccion\": string (acción estandarizada para el sistema)\n  },\n  \"entidadesDetectadas\": array de objetos con \"nombreEntidad\", \"tipoEntidad\" y \"contexto\"\n}\n\n**Feedback a analizar:**\n- Puntuación: {{ $('Entrada').item.json.calificacion }}/5\n- Comentario: \"{{ $('Entrada').item.json.feedback }}\"\n\n**Ejemplos de análisis:**\n- Si el comentario es \"Se tardaron un poco pero todo bien\" con un 4/5, el sentimientoGeneral es \"Mixto\", una causa es \"Tiempo de Espera\" pero la sugerencia es \"REGISTRAR_PARA_METRICAS\".\n- Si el comentario es \"llevo 3 meses esperando mi acta\", el sentimientoGeneral es \"Negativo\", una entidad es {\"nombreEntidad\": \"acta\", \"tipoEntidad\": \"Documento\"}, y la sugerencia es \"REVISAR_PROCESO_DOCUMENTO\".\n- Si el comentario es \"la señorita Ana en la sucursal Las Mercedes fue muy grosera\", detecta dos entidades (Persona y Sucursal) y sugiere \"ESCALAR_SUPERVISOR\".\n\nAhora, analiza el feedback proporcionado.",
+        "hasOutputParser": true,
+        "options": {}
+      },
+      "id": "2604b5c8-c5ed-4695-af4f-f9ac2be61a63",
+      "name": "AI Agent - Analizador",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        2544,
+        -768
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        -816
+      ],
+      "id": "5c9592bf-0d6c-4fa8-a255-ea70da66be91",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        -704
+      ],
+      "id": "a4ff253a-4dbf-4a93-9614-6e5860449904",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"analisisCompleto\": true,\n  \"sentimientoGeneral\": \"Mixto\",\n  \"sentimientosDetallados\": [\n    \"Satisfacción\",\n    \"Impaciencia\"\n  ],\n  \"resumenAnalitico\": \"El cliente muestra satisfacción general con el resultado, pero percibe que el tiempo de espera fue más largo de lo deseado.\",\n  \"diagnostico\": {\n    \"causasRaiz\": [\n      {\n        \"causa\": \"Tiempo de Espera\",\n        \"descripcion\": \"El cliente menciona que el proceso 'se tardó un poco'.\"\n      },\n      {\n        \"causa\": \"Calidad del Servicio\",\n        \"descripcion\": \"La alta calificación (4/5) sugiere que el resto de los aspectos del servicio fueron buenos y compensaron la demora.\"\n      }\n    ],\n    \"sugerenciaDeAccion\": \"REGISTRAR_PARA_METRICAS\"\n  },\n  \"entidadesDetectadas\": []\n}",
+        "autoFix": true
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        2720,
+        -560
+      ],
+      "id": "3d2b9854-960e-4cd7-9c31-a7a19227c6fa",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        -368
+      ],
+      "id": "d8d625a4-9b5a-4b72-9675-5055894ee6a0",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XVgtrX36cXEhiXBR",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://hackathon-ucab.s3.amazonaws.com/eventos",
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2944,
+        -1120
+      ],
+      "id": "2a699cea-bd4c-4113-ba59-018a5e9884f2",
+      "name": "Request_events",
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "url": "https://hackathon-ucab.s3.amazonaws.com/clientes",
+        "options": {
+          "allowUnauthorizedCerts": false
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1648,
+        -944
+      ],
+      "id": "16abce6e-d580-41bd-8c10-33a27185f90b",
+      "name": "Request_clients",
+      "executeOnce": true,
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b417c38e-81af-45ea-8a27-185ff55d70fd",
+              "name": "Correo",
+              "value": "={{ $json['Correo Electrónico'] }}",
+              "type": "string"
+            },
+            {
+              "id": "fb9ce765-b17d-4c9a-b4ce-cf393efeb322",
+              "name": "Cedula",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "4cc84d76-5625-4b9a-b0b1-5b12fca1196f",
+              "name": "Servicio",
+              "value": "={{ $json['¿Qué servicio utilizaste?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c352be32-92bc-4408-b620-8c90223ddb2c",
+              "name": "calificacion",
+              "value": "={{ $json['¿Qué tan satisfecho/a estás con el servicio recibido? 1/5'] }}",
+              "type": "string"
+            },
+            {
+              "id": "840925e6-3150-48fb-a840-212d10a12849",
+              "name": "feedback",
+              "value": "={{ $json['Cuéntanos más sobre tu experiencia'] }}",
+              "type": "string"
+            },
+            {
+              "id": "801380b0-dee1-4fd4-99af-37060ded59cc",
+              "name": "canal",
+              "value": "form_satisfaccion",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        -1120
+      ],
+      "id": "1c28f092-2689-4212-a9f6-3abebb126783",
+      "name": "Normalización"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b417c38e-81af-45ea-8a27-185ff55d70fd",
+              "name": "Correo",
+              "value": "={{ $json['Correo Electrónico'] }}",
+              "type": "string"
+            },
+            {
+              "id": "fb9ce765-b17d-4c9a-b4ce-cf393efeb322",
+              "name": "Cedula",
+              "value": "={{ $json['Documento de identidad'] }}",
+              "type": "string"
+            },
+            {
+              "id": "4cc84d76-5625-4b9a-b0b1-5b12fca1196f",
+              "name": "Servicio",
+              "value": "={{ $json['¿Qué servicio utilizaste?'] }}",
+              "type": "string"
+            },
+            {
+              "id": "c352be32-92bc-4408-b620-8c90223ddb2c",
+              "name": "calificacion",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "840925e6-3150-48fb-a840-212d10a12849",
+              "name": "feedback",
+              "value": "={{ $json['Cuéntanos más sobre tu experiencia'] }}",
+              "type": "string"
+            },
+            {
+              "id": "f12e7e1f-43d8-45f4-ba0b-16d4ce249c66",
+              "name": "canal",
+              "value": "Form_Quejas",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        -944
+      ],
+      "id": "40e6e63f-d7a8-4106-be94-9157755f9709",
+      "name": "Normalización1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b417c38e-81af-45ea-8a27-185ff55d70fd",
+              "name": "Correo",
+              "value": "=",
+              "type": "string"
+            },
+            {
+              "id": "fb9ce765-b17d-4c9a-b4ce-cf393efeb322",
+              "name": "Cedula",
+              "value": "={{ $json.cedula_simulada }}",
+              "type": "string"
+            },
+            {
+              "id": "4cc84d76-5625-4b9a-b0b1-5b12fca1196f",
+              "name": "Servicio",
+              "value": "={{ $json.producto_o_servicio }}",
+              "type": "string"
+            },
+            {
+              "id": "c352be32-92bc-4408-b620-8c90223ddb2c",
+              "name": "calificacion",
+              "value": "={{ $json.puntuacion }}",
+              "type": "string"
+            },
+            {
+              "id": "840925e6-3150-48fb-a840-212d10a12849",
+              "name": "feedback",
+              "value": "={{ $json.comentario }}",
+              "type": "string"
+            },
+            {
+              "id": "e81ddfe3-516a-42e0-ace3-74ca8e602584",
+              "name": "canal",
+              "value": "={{ $json.canal_origen }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1280,
+        -768
+      ],
+      "id": "d5f00678-9b57-434c-8cac-de2c2ac66c33",
+      "name": "Normalización2"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1488,
+        -960
+      ],
+      "id": "5ecb9c67-1653-477a-88f6-94adea8f13e5",
+      "name": "Entrada"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1fa1739b-1c80-4a76-9687-d2d4e844695f",
+              "leftValue": "={{ $('Entrada').item.json['feedback'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2400,
+        -1040
+      ],
+      "id": "35c71188-5f22-423f-9d24-c10499012d06",
+      "name": "feedback"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Asume que SIEMPRE llega al menos 1 evento del cliente (filtrado previo)\n\n// 1. OBTENER DATOS DE ENTRADA\nconst eventosCliente = $input.first().json.clientEvents;\nconst fechaActual = new Date($today);\n\n// 2. CONFIGURACIÓN\nconst CONFIG = {\n    SLA_POR_PRODUCTO: { \n        'carta_aval': 10,\n        'reembolso': 20,\n        'pamm': 15,\n        'emergencia': 1\n    },\n    FERIADOS: new Set([\n        '2025-01-01', '2025-02-24', '2025-02-25', '2025-04-17',\n        '2025-04-18', '2025-05-01', '2025-06-24', '2025-07-05',\n        '2025-07-24', '2025-10-12', '2025-12-24', '2025-12-25', '2025-12-31'\n    ]),\n    SLA_DEFECTO: 20,\n    UMBRAL_EXCESO_AISLADO: 1.20 // +20% sobre el SLA\n};\n\n// 3. FUNCIÓN: Calcular Días Hábiles\nfunction calcularDiasHabiles(inicio, fin) {\n    let diasHabiles = 0;\n    const { FERIADOS } = CONFIG;\n    \n    let fecha = new Date(inicio); \n    const fechaFin = new Date(fin);\n\n    fecha.setHours(0, 0, 0, 0);\n    fechaFin.setHours(0, 0, 0, 0);\n\n    if (fecha > fechaFin) return 0;\n    \n    if (fecha.getTime() === fechaFin.getTime()) {\n        const diaSemana = fecha.getDay(); \n        const fechaStr = fecha.toISOString().substring(0, 10); \n        return (diaSemana !== 0 && diaSemana !== 6 && !FERIADOS.has(fechaStr)) ? 1 : 0;\n    }\n\n    while (fecha <= fechaFin) {\n        const diaSemana = fecha.getDay(); \n        const fechaStr = fecha.toISOString().substring(0, 10); \n        \n        if (diaSemana !== 0 && diaSemana !== 6 && !FERIADOS.has(fechaStr)) {\n            diasHabiles++;\n        }\n        fecha.setDate(fecha.getDate() + 1);\n    }\n    return diasHabiles;\n}\n\n// 4. ENCONTRAR EL EVENTO MÁS RECIENTE\nconst eventoMasReciente = eventosCliente.reduce((masReciente, actual) => {\n    const actualFecha = new Date(actual.fecha_inicio_servicio + 'T00:00:00Z');\n    if (!masReciente) return actual;\n    const recienteFecha = new Date(masReciente.fecha_inicio_servicio + 'T00:00:00Z');\n    return actualFecha > recienteFecha ? actual : masReciente;\n}, null);\n\n// 5. VALIDACIONES DE ESTATUS Y FECHA DE CIERRE\nfunction fechaCierreValida(valor) {\n    if (!valor) return false;\n    if (typeof valor !== 'string') return false;\n    if (valor.trim() === '' || valor.startsWith('0000')) return false;\n    const d = new Date(valor + 'T00:00:00Z');\n    return !isNaN(d.getTime());\n}\n\nfunction normalizarEstatus(text) {\n    return (text || '').toString().toLowerCase().trim();\n}\n\nfunction estatusEsCerrado(estatusNormalizado) {\n    // Detecta palabras comunes que indican cerrado\n    return estatusNormalizado.includes('cerr') ||\n           estatusNormalizado.includes('closed') ||\n           estatusNormalizado.includes('finaliz') ||\n           estatusNormalizado.includes('resuelt') ||\n           estatusNormalizado.includes('complet');\n}\n\nfunction estatusEsEnProceso(estatusNormalizado) {\n    // Detecta formas comunes de \"en proceso\"/\"pendiente\"/\"abierto\"\n    return estatusNormalizado.includes('proceso') ||\n           estatusNormalizado.includes('pendient') ||\n           estatusNormalizado.includes('open') ||\n           estatusNormalizado.includes('abiert');\n}\n\nconst tieneFechaCierre = fechaCierreValida(eventoMasReciente.fecha_cierre_servicio);\nconst estatusNorm = normalizarEstatus(eventoMasReciente.estatus_actual);\nconst esCerradoPorEstatus = estatusEsCerrado(estatusNorm);\nconst esEnProcesoPorEstatus = estatusEsEnProceso(estatusNorm);\n\n// 6. NUEVA LÓGICA: detectar inconsistencia (fecha de cierre presente + estatus sigue en proceso)\nif (tieneFechaCierre && esEnProcesoPorEstatus) {\n    // Marcar inconsistencia y escalar al supervisor\n    return [{\n        json: {\n            evento: {\n                id: eventoMasReciente.id_evento || eventoMasReciente.id,\n                tipo: eventoMasReciente.tipo_servicio,\n                estatus: eventoMasReciente.estatus_actual,\n                descripcion: eventoMasReciente.descripcion_caso || 'N/A'\n            },\n            fecha_inicio: eventoMasReciente.fecha_inicio_servicio,\n            fecha_fin: eventoMasReciente.fecha_cierre_servicio,\n            estado_sla: \"INCONSISTENTE\",\n            accion_recomendada: \"ESCALAR_SUPERVISOR_NOTIFICAR\",\n            mensaje_escalamiento: \"Inconsistencia detectada: fecha_cierre_servicio poblada pero estatus_actual indica que el caso sigue en proceso. Notificar al supervisor para validar.\",\n            esta_cerrado: false,\n            requiere_escalamiento: true\n        }\n    }];\n}\n\n// 7. SI EL EVENTO ESTÁ CERRADO (fecha válida o estatus indica cerrado) => salida normal \"EVENTO_CERRADO\"\nif (tieneFechaCierre || esCerradoPorEstatus) {\n    return [{\n        json: {\n            evento: {\n                id: eventoMasReciente.id_evento || eventoMasReciente.id,\n                tipo: eventoMasReciente.tipo_servicio,\n                estatus: eventoMasReciente.estatus_actual\n            },\n            fecha_inicio: eventoMasReciente.fecha_inicio_servicio,\n            fecha_fin: eventoMasReciente.fecha_cierre_servicio || null,\n            estado_sla: \"EVENTO_CERRADO\",\n            accion_recomendada: \"NINGUNA\",\n            esta_cerrado: true,\n            requiere_escalamiento: false\n        }\n    }];\n}\n\n// 8. CONTINUAR CON CÁLCULOS PARA EVENTOS EN PROCESO (sin inconsistencia ni cierre)\nconst fechaInicio = new Date(eventoMasReciente.fecha_inicio_servicio + 'T00:00:00Z');\n\n// Días calendario\nconst diffTiempo = fechaActual.getTime() - fechaInicio.getTime();\nconst diasCalendario = Math.floor(diffTiempo / (1000 * 60 * 60 * 24));\n\n// Días hábiles\nconst diasHabiles = calcularDiasHabiles(fechaInicio, fechaActual);\n\n// 9. OBTENER SLA APLICABLE (usar tipo del evento y normalizar)\nconst tipoServicio = (eventoMasReciente.tipo_servicio || '').toString().toLowerCase().trim();\nconst slaAplicable = CONFIG.SLA_POR_PRODUCTO[tipoServicio] || CONFIG.SLA_DEFECTO;\nconst limiteAislado = Math.round(slaAplicable * CONFIG.UMBRAL_EXCESO_AISLADO);\n\n// 10. DETERMINAR ESTADO DEL SLA\nlet estadoSLA, accionRecomendada;\n\nif (diasHabiles <= slaAplicable) {\n    estadoSLA = \"CUMPLE_SLA\";\n    accionRecomendada = \"INFORMAR_CLIENTE\";\n    \n} else if (diasHabiles > slaAplicable && diasHabiles <= limiteAislado) {\n    estadoSLA = \"EXCEDIDO_AISLADO\";\n    accionRecomendada = \"ESCALAR_SUPERVISOR\";\n    \n} else {\n    estadoSLA = \"EXCEDIDO_CRITICO\";\n    accionRecomendada = \"ESCALAR_GERENTE\";\n}\n\n// 11. Métricas adicionales\nconst porcentajeCumplimiento = (diasHabiles / slaAplicable) * 100;\nconst excesoPorcentual = Math.max(0, Math.round(porcentajeCumplimiento - 100));\nconst diasSobreSLA = Math.max(0, diasHabiles - slaAplicable);\n\n// 12. RETORNAR RESULTADO\nreturn [{\n    json: {\n        evento: {\n            id: eventoMasReciente.id_evento || eventoMasReciente.id,\n            tipo: eventoMasReciente.tipo_servicio,\n            descripcion: eventoMasReciente.descripcion_caso || 'N/A',\n            estatus: eventoMasReciente.estatus_actual\n        },\n        fecha_inicio: eventoMasReciente.fecha_inicio_servicio,\n        fecha_fin: null,\n        \n        dias_calendario: diasCalendario,\n        dias_habiles: diasHabiles,\n        dias_sobre_sla: diasSobreSLA,\n        \n        sla_aplicable: slaAplicable,\n        limite_aislado: limiteAislado,\n        porcentaje_cumplimiento: Math.round(porcentajeCumplimiento),\n        exceso_porcentual: excesoPorcentual,\n        \n        estado_sla: estadoSLA,\n        accion_recomendada: accionRecomendada,\n        \n        esta_cerrado: false,\n        cumple_sla: diasHabiles <= slaAplicable,\n        requiere_escalamiento: estadoSLA === \"EXCEDIDO_AISLADO\" || estadoSLA === \"EXCEDIDO_CRITICO\"\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3568,
+        -1344
+      ],
+      "id": "36711471-0c82-435c-986b-b6a7209df6d1",
+      "name": "StatusSLA"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      clientEvents: $input.all().map(item => item.json)\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3456,
+        -1344
+      ],
+      "id": "eeb7785b-c1ff-4503-9f37-b0dbd87de8a9",
+      "name": "ClientEvents"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b73e24e1-3211-45fd-8e57-3e7319d06494",
+              "leftValue": "",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3312,
+        -1248
+      ],
+      "id": "c363d34b-daa4-4732-96ee-ad99b272bf53",
+      "name": "Tiene Evento"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ad4b0a47-ae90-4103-a701-f778231f5f67",
+              "leftValue": "={{ $json.requiere_escalamiento }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3824,
+        -1344
+      ],
+      "id": "7cbec882-90dd-4b6b-9be6-486ee98b80cc",
+      "name": "Escalar"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('StatusSLA').item.json.evento.tipo }}",
+                    "rightValue": "Reembolso",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f7f302e1-ee10-4335-8f3c-64b76a0825cd"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rembolso"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7d45d540-1c5e-4c82-8db5-1771b562e82c",
+                    "leftValue": "= {{ $json.evento.tipo }}",
+                    "rightValue": "carta_aval",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "carta aval"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "70e776bc-4b85-483a-aadd-34dd94f1ad69",
+                    "leftValue": "= {{ $json.evento.tipo }}",
+                    "rightValue": "pamm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pamm"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        4016,
+        -1440
+      ],
+      "id": "88c3d5d8-33bc-489a-a8db-084c8c2fafa2",
+      "name": "Reclamos"
+    },
+    {
+      "parameters": {
+        "sendTo": "reclamos.pamm@labinnovacion.com",
+        "subject": "=ALERTA: Incumplimiento de SLA - Cliente {{ $json.clientInfo.Nombre }}",
+        "message": "={{ $('StatusSLA').item.json.estado_sla }}<html>\n  <body style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #333;\">\n\n    <div style=\"max-width: 700px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;\">\n      \n      <h2 style=\"color: #cc0000;\">⚠️ Alerta {{ $('StatusSLA').item.json.estado_sla }}</h2>\n\n      <p>{{ $('Escalar').item.json.mensaje_escalamiento }}</p>\n\n      <h3>Datos del Cliente</h3>\n      <p><strong>ID de Cliente:</strong> {{ $('Cliente').item.json.ID_de_cliente }}</p>\n      <p><strong>Nombre:</strong> {{ $('Cliente').item.json.Nombre }} {{ $('Cliente').item.json.Apellido }}</p>\n      <p><strong>Correo:</strong> {{ $('Cliente').item.json.Correo }}</p>\n      <p><strong>Póliza:</strong> {{ $('Cliente').item.json.Tipo_de_poliza }}</p>\n      <p><strong>Canal de Comunicación:</strong> {{ $('Cliente').item.json.canal }}</p>\n\n      <h3>Detalles del Evento</h3>\n      <p><strong>Tipo de Servicio:</strong> {{ $('StatusSLA').item.json.evento.tipo }}</p>\n      <p><strong>Estado Actual:</strong> {{ $('StatusSLA').item.json.evento.estatus }}</p>\n      <p><strong>Fecha de Inicio:</strong> {{ $('StatusSLA').item.json.fecha_inicio }}</p>\n      <p><strong>Fecha de Cierre:</strong> {{ $('StatusSLA').item.json.evento.fecha_fin }}</p>\n      <p><strong>Días desde el Cierre:</strong> {{ $json.daysSinceClosure }}</p>\n      <p><strong>SLA Establecido:</strong> {{ $('StatusSLA').item.json.evento.sla_aplicable }} días</p>\n\n      <h3>Satisfacción del Cliente</h3>\n      <p><strong>Calificación:</strong> {{ $json.formData.satisfaccion }}</p>\n      <p><strong>Comentarios:</strong> {{ $json.formData.comentarios }}</p>\n\n      <hr style=\"border:none; border-top:1px solid #ddd; margin:25px 0;\">\n      \n      <p style=\"color: red; font-weight: bold;\">\n        🚨 Este caso requiere atención inmediata por el estado actual del SLA: \n        <strong>{{ $('StatusSLA').item.json.estado_sla }}</strong>.\n      </p>\n\n      <p style=\"font-size: 12px; color: #666;\">\n        Este mensaje fue generado automáticamente por el sistema de atención al cliente.<br>\n        Por favor, no responder directamente a este correo.\n      </p>\n    </div>\n\n  </body>\n</html>\n",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "61ca154c-be22-4ec9-998b-f54c7d3f2556",
+      "name": "Gmail - SLA Breach3",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4224,
+        -1248
+      ],
+      "webhookId": "e3fce17d-8d5f-48a3-b036-896c337a050c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "reclamos.POS@labinovacion.com",
+        "subject": "=ALERTA: Incumplimiento de SLA - Cliente {{ $('Cliente').item.json.Nombre }}",
+        "message": "={{ $('StatusSLA').item.json.estado_sla }}<html>\n  <body style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #333;\">\n\n    <div style=\"max-width: 700px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;\">\n      \n      <h2 style=\"color: #cc0000;\">⚠️ Alerta {{ $('StatusSLA').item.json.estado_sla }}</h2>\n\n      <p>{{ $('Escalar').item.json.mensaje_escalamiento }}</p>\n\n      <h3>Datos del Cliente</h3>\n      <p><strong>ID de Cliente:</strong> {{ $('Cliente').item.json.ID_de_cliente }}</p>\n      <p><strong>Nombre:</strong> {{ $('Cliente').item.json.Nombre }} {{ $('Cliente').item.json.Apellido }}</p>\n      <p><strong>Correo:</strong> {{ $('Cliente').item.json.Correo }}</p>\n      <p><strong>Póliza:</strong> {{ $('Cliente').item.json.Tipo_de_poliza }}</p>\n      <p><strong>Canal de Comunicación:</strong> {{ $('Cliente').item.json.canal }}</p>\n\n      <h3>Detalles del Evento</h3>\n      <p><strong>Tipo de Servicio:</strong> {{ $('StatusSLA').item.json.evento.tipo }}</p>\n      <p><strong>Estado Actual:</strong> {{ $('StatusSLA').item.json.evento.estatus }}</p>\n      <p><strong>Fecha de Inicio:</strong> {{ $('StatusSLA').item.json.fecha_inicio }}</p>\n      <p><strong>Fecha de Cierre:</strong> {{ $('StatusSLA').item.json.fecha_fin }}/p>\n      <p><strong>SLA Establecido:</strong> {{ $('StatusSLA').item.json.estado_sla }} días</p>\n\n      <h3>Satisfacción del Cliente</h3>\n      <p><strong>Calificación:</strong> {{ $('Entrada').item.json.calificacion }}</p>\n      <p><strong>Comentarios:</strong> {{ $('Entrada').item.json.feedback }}</p>\n\n      <hr style=\"border:none; border-top:1px solid #ddd; margin:25px 0;\">\n      \n      <p style=\"color: red; font-weight: bold;\">\n        🚨 Este caso requiere atención inmediata por el estado actual del SLA: \n        <strong>{{ $('StatusSLA').item.json.estado_sla }}</strong>.\n      </p>\n\n      <p style=\"font-size: 12px; color: #666;\">\n        Este mensaje fue generado automáticamente por el sistema de atención al cliente.<br>\n        Por favor, no responder directamente a este correo.\n      </p>\n    </div>\n\n  </body>\n</html>\n",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "357b7a10-b34d-49f2-ad03-2e7071e6fa0c",
+      "name": "Gmail - Reclamo Rembolsos",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4224,
+        -1600
+      ],
+      "webhookId": "2f687387-1884-4a8b-9bb7-cae4779c0b72",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "area.responsable@seguros.com",
+        "subject": "=ALERTA: Incumplimiento de SLA - Cliente {{ $json.clientInfo.Nombre }}",
+        "message": "={{ $('StatusSLA').item.json.estado_sla }}<html>\n  <body style=\"font-family: Arial, sans-serif; line-height: 1.6; color: #333;\">\n\n    <div style=\"max-width: 700px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 10px;\">\n      \n      <h2 style=\"color: #cc0000;\">⚠️ Alerta {{ $('StatusSLA').item.json.estado_sla }}</h2>\n\n      <p>{{ $('Escalar').item.json.mensaje_escalamiento }}</p>\n\n      <h3>Datos del Cliente</h3>\n      <p><strong>ID de Cliente:</strong> {{ $('Cliente').item.json.ID_de_cliente }}</p>\n      <p><strong>Nombre:</strong> {{ $('Cliente').item.json.Nombre }} {{ $('Cliente').item.json.Apellido }}</p>\n      <p><strong>Correo:</strong> {{ $('Cliente').item.json.Correo }}</p>\n      <p><strong>Póliza:</strong> {{ $('Cliente').item.json.Tipo_de_poliza }}</p>\n      <p><strong>Canal de Comunicación:</strong> {{ $('Cliente').item.json.canal }}</p>\n\n      <h3>Detalles del Evento</h3>\n      <p><strong>Tipo de Servicio:</strong> {{ $('StatusSLA').item.json.evento.tipo }}</p>\n      <p><strong>Estado Actual:</strong> {{ $('StatusSLA').item.json.evento.estatus }}</p>\n      <p><strong>Fecha de Inicio:</strong> {{ $('StatusSLA').item.json.fecha_inicio }}</p>\n      <p><strong>Fecha de Cierre:</strong> {{ $('StatusSLA').item.json.evento.fecha_fin }}</p>\n      <p><strong>Días desde el Cierre:</strong> {{ $json.daysSinceClosure }}</p>\n      <p><strong>SLA Establecido:</strong> {{ $('StatusSLA').item.json.evento.sla_aplicable }} días</p>\n\n      <h3>Satisfacción del Cliente</h3>\n      <p><strong>Calificación:</strong> {{ $json.formData.satisfaccion }}</p>\n      <p><strong>Comentarios:</strong> {{ $json.formData.comentarios }}</p>\n\n      <hr style=\"border:none; border-top:1px solid #ddd; margin:25px 0;\">\n      \n      <p style=\"color: red; font-weight: bold;\">\n        🚨 Este caso requiere atención inmediata por el estado actual del SLA: \n        <strong>{{ $('StatusSLA').item.json.estado_sla }}</strong>.\n      </p>\n\n      <p style=\"font-size: 12px; color: #666;\">\n        Este mensaje fue generado automáticamente por el sistema de atención al cliente.<br>\n        Por favor, no responder directamente a este correo.\n      </p>\n    </div>\n\n  </body>\n</html>\n",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "id": "9ee0e0dc-06d1-4a83-bf65-26da723e9b6f",
+      "name": "Gmail - Reclamos Carta Aval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4224,
+        -1424
+      ],
+      "webhookId": "50999843-4d59-47aa-bd37-5311dde41e87",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "49LCBZIpfvrH2S9S",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        4432,
+        -1296
+      ],
+      "id": "2bb53ba7-4ee7-4448-9a73-dbbb89e76257",
+      "name": "Entrada1"
+    },
+    {
+      "parameters": {
+        "tableId": "clientes",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "id",
+              "fieldValue": "={{ $json.ID_de_cliente }}"
+            },
+            {
+              "fieldId": "nombre",
+              "fieldValue": "={{ $json.Nombre }}"
+            },
+            {
+              "fieldId": "apellido",
+              "fieldValue": "={{ $json.Apellido }}"
+            },
+            {
+              "fieldId": "correo",
+              "fieldValue": "={{ $json.Correo }}"
+            },
+            {
+              "fieldId": "tipo_poliza",
+              "fieldValue": "={{ $json.Tipo_de_poliza }}"
+            },
+            {
+              "fieldId": "canal",
+              "fieldValue": "={{ $json.canal }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        -1040
+      ],
+      "id": "435194c4-8b01-418e-99bf-1cf6f77baba3",
+      "name": "Guardar cliente",
+      "retryOnFail": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7MFI3te6ca5FknKL",
+          "name": "Supabase account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "analisis",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "cliente_id",
+              "fieldValue": "={{ $('Cliente').item.json.ID_de_cliente }}"
+            },
+            {
+              "fieldId": "analisis_completo",
+              "fieldValue": "={{ $json.output.analisisCompleto }}"
+            },
+            {
+              "fieldId": "sentimiento_general",
+              "fieldValue": "={{ $json.output.sentimientoGeneral }}"
+            },
+            {
+              "fieldId": "resumen_analitico",
+              "fieldValue": "={{ $json.output.resumenAnalitico }}"
+            },
+            {
+              "fieldId": "diagnostico",
+              "fieldValue": "={{ $json.output.diagnostico }}"
+            },
+            {
+              "fieldId": "created_at",
+              "fieldValue": "={{ $now }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        -944
+      ],
+      "id": "9a07df14-2c7a-40a2-8887-e5ca3459ec10",
+      "name": "Guardar Analisis",
+      "retryOnFail": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "7MFI3te6ca5FknKL",
+          "name": "Supabase account 2"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "tableId": "eventos_sla",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "cliente_id",
+              "fieldValue": "={{ $('ClientEvents').item.json.clientEvents[0].id_cliente }}"
+            },
+            {
+              "fieldId": "evento_id",
+              "fieldValue": "={{ $json.evento.id }}"
+            },
+            {
+              "fieldId": "tipo_evento",
+              "fieldValue": "={{ $json.evento.tipo }}"
+            },
+            {
+              "fieldId": "estatus_evento",
+              "fieldValue": "={{ $json.evento.estatus }}"
+            },
+            {
+              "fieldId": "descripcion_evento",
+              "fieldValue": "={{ $json.evento.descripcion }}"
+            },
+            {
+              "fieldId": "fecha_inicio",
+              "fieldValue": "={{ $json.fecha_inicio }}"
+            },
+            {
+              "fieldId": "fecha_fin",
+              "fieldValue": "={{ $json.fecha_fin }}"
+            },
+            {
+              "fieldId": "estado_sla",
+              "fieldValue": "={{ $json.estado_sla }}"
+            },
+            {
+              "fieldId": "accion_recomendada",
+              "fieldValue": "={{ $json.accion_recomendada }}"
+            },
+            {
+              "fieldId": "mensaje_escalamiento",
+              "fieldValue": "={{ $json.mensaje_escalamiento }}"
+            },
+            {
+              "fieldId": "esta_cerrado",
+              "fieldValue": "={{ $json.esta_cerrado }}"
+            },
+            {
+              "fieldId": "requiere_escalamiento",
+              "fieldValue": "={{ $json.requiere_escalamiento }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        3696,
+        -1344
+      ],
+      "id": "9d398a4a-23aa-45d4-9406-4166a631e62e",
+      "name": "Guardar Evento /SLA",
+      "credentials": {
+        "supabaseApi": {
+          "id": "7MFI3te6ca5FknKL",
+          "name": "Supabase account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Eventos Cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Eventos Cliente": {
+      "main": [
+        [
+          {
+            "node": "Tiene Evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cliente": {
+      "main": [
+        [
+          {
+            "node": "ClientExist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form sastifaccion": {
+      "main": [
+        [
+          {
+            "node": "Normalización",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "comentarios": {
+      "main": [
+        [
+          {
+            "node": "Normalización2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClientExist": {
+      "main": [
+        [
+          {
+            "node": "Guardar cliente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Form quejas": {
+      "main": [
+        [
+          {
+            "node": "Normalización1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Analizador",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "comentarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "comentarios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Analizador",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Structured Output Parser",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Analizador": {
+      "main": [
+        [
+          {
+            "node": "Guardar Analisis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request_events": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request_clients": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalización": {
+      "main": [
+        [
+          {
+            "node": "Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalización2": {
+      "main": [
+        [
+          {
+            "node": "Entrada",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Normalización1": {
+      "main": [
+        [
+          {
+            "node": "Entrada",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Entrada": {
+      "main": [
+        [
+          {
+            "node": "Request_clients",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "feedback": {
+      "main": [
+        [
+          {
+            "node": "Request_events",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent - Analizador",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "StatusSLA": {
+      "main": [
+        [
+          {
+            "node": "Guardar Evento /SLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ClientEvents": {
+      "main": [
+        [
+          {
+            "node": "StatusSLA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tiene Evento": {
+      "main": [
+        [
+          {
+            "node": "ClientEvents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escalar": {
+      "main": [
+        [
+          {
+            "node": "Reclamos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Reclamos": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Reclamo Rembolsos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail - Reclamos Carta Aval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail - SLA Breach3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Reclamo Rembolsos": {
+      "main": [
+        [
+          {
+            "node": "Entrada1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Reclamos Carta Aval": {
+      "main": [
+        [
+          {
+            "node": "Entrada1",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Gmail - SLA Breach3": {
+      "main": [
+        [
+          {
+            "node": "Entrada1",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Entrada1": {
+      "main": [
+        []
+      ]
+    },
+    "Guardar cliente": {
+      "main": [
+        [
+          {
+            "node": "feedback",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Guardar Analisis": {
+      "main": [
+        [
+          {
+            "node": "Request_events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Evento /SLA": {
+      "main": [
+        [
+          {
+            "node": "Escalar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "16c29d01-b34b-49f2-8435-aff2ffc86d2c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3fffaa2724e3e16fcb0c8594c3c657766b1ff6f99115e2772cbee8f6db1c8e9c"
+  },
+  "id": "hv94PMDjAl7G2gly",
+  "tags": [
+    {
+      "createdAt": "2025-10-22T05:19:24.626Z",
+      "updatedAt": "2025-10-22T05:19:24.626Z",
+      "id": "2JpCOiObgJJozJFz",
+      "name": "hackaton"
+    }
+  ]
+}
