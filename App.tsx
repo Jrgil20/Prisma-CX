@@ -3,6 +3,7 @@ import Header from './components/Sidebar';
 import CommandCenter from './screens/CommandCenter';
 import CaseHistory from './screens/CaseHistory';
 import ExecutiveDashboard from './screens/ExecutiveDashboard';
+import DataServiceTest from './DataServiceTest';
 import { Screen, Notification as NotificationType } from './types';
 import Notification from './components/Notification';
 
@@ -40,7 +41,8 @@ const App: React.FC = () => {
       case Screen.ExecutiveDashboard:
         return <ExecutiveDashboard />;
       default:
-        return <CommandCenter addNotification={addNotification} />;
+        // Mostrar componente de prueba por defecto
+        return <DataServiceTest />;
     }
   };
 

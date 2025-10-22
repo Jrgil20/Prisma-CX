@@ -113,3 +113,66 @@ export interface Notification {
   icon: React.ElementType;
   channel: Channel;
 }
+
+// Tipos específicos para Supabase basados en el esquema de base de datos
+export interface SupabaseCliente {
+  id: number;
+  nombre: string;
+  apellido: string;
+  correo: string;
+  tipo_poliza?: string;
+  canal?: string;
+  metadata?: any;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupabaseAnalisis {
+  id: number;
+  cliente_id: number;
+  analisis_completo: boolean;
+  sentimiento_general?: string;
+  resumen_analitico?: string;
+  sentimientos_detallados?: any[];
+  diagnostico?: {
+    causasRaiz?: string[];
+    sugerenciaDeAccion?: string;
+  };
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SupabaseEventoSLA {
+  id: number;
+  cliente_id: number;
+  evento_id?: number;
+  tipo_evento?: string;
+  estatus_evento?: string;
+  descripcion_evento?: string;
+  fecha_inicio?: string;
+  fecha_fin?: string;
+  estado_sla?: string;
+  accion_recomendada?: string;
+  mensaje_escalamiento?: string;
+  esta_cerrado: boolean;
+  requiere_escalamiento: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+// Tipos para configuración del servicio de datos
+export interface DataServiceConfig {
+  useStaticData: boolean;
+  enableSupabaseFallback: boolean;
+}
+
+// Tipos para estadísticas
+export interface CaseStatistics {
+  totalCases: number;
+  casesByStatus: Record<CaseStatus, number>;
+  casesBySentiment: Record<string, number>;
+  casesByChannel: Record<Channel, number>;
+  averageSurveyScore: number;
+  highRiskCases: number;
+  breachedSLACases: number;
+}
